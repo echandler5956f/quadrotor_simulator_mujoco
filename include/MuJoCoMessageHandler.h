@@ -40,10 +40,10 @@ public:
 
   struct Control {
     double time = 0.0;
-    float thrust = 9.81*(1.0 + 0.15);
-    float torque_x;
-    float torque_y;
-    float torque_z;
+    float thrust = 0.0f;
+    float torque_x = 0.0f;
+    float torque_y = 0.0f;
+    float torque_z = 0.0f;
   };
 
   MuJoCoMessageHandler(mj::Simulate *sim);

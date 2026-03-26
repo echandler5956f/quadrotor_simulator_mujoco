@@ -25,6 +25,10 @@ MuJoCoMessageHandler::MuJoCoMessageHandler(mj::Simulate *sim)
 
   this->declare_parameter<std::string>("body_frame_id", "quadrotor");
   this->get_parameter("body_frame_id", body_frame_id_);
+
+  this->declare_parameter<bool>("use_internal_so3_control", true);
+  bool use_internal_so3_control = true;
+  this->get_parameter("use_internal_so3_control", use_internal_so3_control);
   
   auto qos = rclcpp::QoS(rclcpp::KeepLast(1), rmw_qos_profile_sensor_data);
   
@@ -45,8 +49,13 @@ MuJoCoMessageHandler::MuJoCoMessageHandler(mj::Simulate *sim)
   timers_.emplace_back(this->create_wall_timer(
       std::chrono::duration<double>(1.0 / rate_imu), std::bind(&MuJoCoMessageHandler::imu_callback, this)));
 
-  timers_.emplace_back(this->create_wall_timer(
-      std::chrono::duration<double>(1.0 / rate_odom), std::bind(&MuJoCoMessageHandler::SO3Control, this)));
+  if (use_internal_so3_control) {
+    timers_.emplace_back(this->create_wall_timer(
+        std::chrono::duration<double>(1.0 / rate_odom), std::bind(&MuJoCoMessageHandler::SO3Control, this)));
+    RCLCPP_INFO(this->get_logger(), "Using internal MuJoCo SO3 hover controller.");
+  } else {
+    RCLCPP_INFO(this->get_logger(), "Internal MuJoCo SO3 hover controller disabled; waiting for external /cmd input.");
+  }
 
   timers_.emplace_back(this->create_wall_timer(
     1ms, std::bind(&MuJoCoMessageHandler::publish_simulation_clock, this)));
